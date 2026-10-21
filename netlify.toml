@@ -1,0 +1,4 @@
+# The demo site is static HTML/CSS/JS in web/; there is no build step.
+[build]
+  publish = "web"
+  command = ""
