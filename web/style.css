@@ -422,3 +422,7 @@ main.wide { max-width: 1480px; }
 .admin table.dbt { font-size: 12.5px; }
 .admin table.dbt th, .admin table.dbt td { padding: 7px 8px; overflow-wrap: anywhere; }
 .admin table.dbt td.mono { font-size: 11.5px; }
+
+/* while a database call is running */
+body.busy { cursor: progress; }
+body.busy main { opacity: .75; pointer-events: none; }

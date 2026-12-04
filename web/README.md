@@ -4,14 +4,14 @@ ER diyagramındaki 14 tabloyu ve UML sınıf diyagramındaki metotları birebir 
 Açık artırma modülü bilerek eklenmedi.
 
 ## Çalıştırma
-`index.html` dosyasına çift tıklamak yeterli (Chrome/Edge). Yazı tipleri Google Fonts'tan gelir; internet yoksa sistem fontuyla açılır. Veriler tarayıcının localStorage'ında tutulur;
-sayfanın altındaki **Reset demo data** ile başlangıç verisine dönülür.
+Site canlı Supabase (PostgreSQL) veritabanına bağlı; veriler herkes için ortak. `index.html` dosyasını açmak ya da Netlify linki yeterli, internet bağlantısı gerekir.
+Altbilgideki **Reload data** veritabanından yeniden okur. Demo verisini sıfırlamak için `supabase/seed.sql` Supabase SQL editöründe çalıştırılır.
 
 ## Demo hesapları
 | Rol | E-posta | Şifre |
 |---|---|---|
-| Müşteri (Gold) | ali@example.com | 1234 |
-| Müşteri (sadakat yok) | emre@example.com | 1234 |
+| Müşteri (Gold) | ali@example.com | demo1234 |
+| Müşteri (sadakat yok) | emre@example.com | demo1234 |
 | Admin (tüm mağazalar) | admin@techretail.com | staff123 |
 | Mağaza müdürü – Kadıköy | ayse.yilmaz@techretail.com | staff123 |
 | Mağaza müdürü – Web Store | deniz.aydin@techretail.com | staff123 |
@@ -37,4 +37,4 @@ Sadakat programı sayfası (`#/loyalty`) giriş yapmadan da görülebilir.
 7. Dashboard → Concurrency demo: `SELECT … FOR UPDATE` ile/olmadan son ürünü iki kişinin alması.
 8. Reports: mağaza bazlı satış geçmişi, birlikte alınan ürünler (market basket), müşteri satın alma geçmişi.
 
-Not: ER'de çalışan şifresi kolonu olmadığı için personel girişleri ortak demo şifresi kullanır. Şifre hash'i demo amaçlıdır (gerçekte bcrypt/argon2).
+Not: Girişler Supabase Auth ile yapılır; şifreler orada hash'lenmiş olarak tutulur. Rol, hesabın e-postasının EMPLOYEE ya da CUSTOMER tablosundaki karşılığından belirlenir. Erişim kuralları için `supabase/README.md`.

@@ -8,9 +8,13 @@ PostgreSQL schema, functions and demo data for the Phase 1 report design. The li
 | `migrations/20261205000001_initial_schema.sql` | 3.6.4, 3.6.6, 3.12.1 | The 14 ER tables, keys, CHECK constraints, RLS enabled |
 | `migrations/20261205000002_align_with_phase1_report.sql` | 3.12.1, 3.13.1 | VARCHAR + CHECK statuses, the 8 named indexes and `pg_trgm` |
 | `migrations/20261205000003_business_functions.sql` | 3.5.2, 3.6.3, 3.9 | `automated_stock_replenishment` and the sale, return, receive, ship and cancel functions |
+| `migrations/20261205000004_auth_rls_api.sql` | 1.4, 1.6, 3.6.3, 3.7.2 | Row Level Security per role and the `api_*` functions the website calls |
+| `migrations/20261205000005_api_table_grants.sql` | | Table privileges for the API roles (RLS still filters rows) |
 | `seed.sql` | 3.7.4 | Demo data: 3 physical stores + 1 web store, generated from `web/data.js` |
 | `generate_seed.js` | | Rebuilds `seed.sql`: `node supabase/generate_seed.js` |
 | `queries/operational_queries.sql` | 3.12.2 | Relational algebra queries A to F |
+| `tests/access_tests.sql` | 1.6, 3.7.4 | 13 role checks: guest, customer, cashier, manager |
+| `create_demo_accounts.js` | | Creates the Supabase Auth logins for the demo users |
 | `tests/phase1_report_tests.sql` | 3.5.5, 3.9 | 13 checks (3.5.5 example run, ECT-01 to ECT-07, valid flows); leaves data unchanged |
 
 ## Functions
@@ -26,9 +30,34 @@ PostgreSQL schema, functions and demo data for the Phase 1 report design. The li
 Loyalty rules: tier discount 0 / 3 / 5 / 8 %, tiers at 0 / 25,000 / 75,000 / 150,000 TL total spending,
 1 point per 100 TL paid, 1 point = 1 TL.
 
-The functions are not callable through the public API yet (`revoke execute ... from anon, authenticated`);
-access is granted per role when the website is connected.
+## Who can do what
+
+A signed-in Supabase Auth account is matched to EMPLOYEE or CUSTOMER by e-mail.
+
+| Role | Reads | Changes |
+|---|---|---|
+| Guest | Categories, products, stores, store inventory | Nothing |
+| Customer | Own profile, loyalty account, sales, online orders, returns | Web orders, cancel own pending order, contact details, join loyalty |
+| Cashier | Own store's sales and returns, customers (to identify members) | Sales and returns at own store |
+| Store Manager | Everything, all stores | Inventory, products, suppliers, purchase orders, shipping, hiring cashiers |
+| Admin | Everything | Also job titles and store transfers |
+
+The website calls only the `api_*` functions; the inner functions of migration 3 are not exposed.
+
+## Demo logins
+
+| Account | Password |
+|---|---|
+| ali@ / selin@ / emre@ / defne@ / kerem@example.com | demo1234 |
+| admin@, ayse.yilmaz@, deniz.aydin@, mehmet.kaya@ ... techretail.com | staff123 |
+
+They were created with `node supabase/create_demo_accounts.js` while "Confirm email" was off in Supabase Auth.
+A newly hired employee creates their password on the Register page with the e-mail the manager entered.
+
+## Resetting the demo
+
+Run `seed.sql` in the SQL editor. It replaces all business data; Auth logins are kept.
 
 ## Running the tests
 
-Open the project's SQL editor in Supabase, paste `tests/phase1_report_tests.sql` and run it. Every row should start with `PASS`.
+Open the project's SQL editor in Supabase, paste `tests/phase1_report_tests.sql` or `tests/access_tests.sql` and run it. Every row should start with `PASS`.

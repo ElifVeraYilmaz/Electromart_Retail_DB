@@ -15,7 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function lsGet(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
 
-let session = lsGet(SESSION_KEY, null);   // { kind: 'customer' | 'staff', id }
+let session = null;   // { kind: 'customer' | 'staff', id }, set by resolveSession() in supabase.js
 let cart = lsGet(CART_KEY, []);           // [{ product_id, quantity }]
 const pos = { store_id: null, lines: [], customer_id: null, redeem: false, last: null };
 
@@ -433,8 +433,8 @@ function cartPage() {
 
 function loginPage() {
   const demo = [
-    ['customer', 'ali@example.com', '1234', 'Customer · Gold member'],
-    ['customer', 'emre@example.com', '1234', 'Customer · not in loyalty program'],
+    ['customer', 'ali@example.com', CUSTOMER_DEMO_PASSWORD, 'Customer · Gold member'],
+    ['customer', 'emre@example.com', CUSTOMER_DEMO_PASSWORD, 'Customer · not in loyalty program'],
     ['staff', 'admin@techretail.com', STAFF_DEMO_PASSWORD, 'Admin · all stores'],
     ['staff', 'ayse.yilmaz@techretail.com', STAFF_DEMO_PASSWORD, 'Store Manager · Kadıköy'],
     ['staff', 'deniz.aydin@techretail.com', STAFF_DEMO_PASSWORD, 'Store Manager · Web Store'],
@@ -470,7 +470,7 @@ function registerPage() {
         <div class="field"><label>First name</label><input name="first_name" required maxlength="50"></div>
         <div class="field"><label>Last name</label><input name="last_name" required maxlength="50"></div>
         <div class="field"><label>Email</label><input name="email" type="email" required maxlength="100"></div>
-        <div class="field"><label>Password</label><input name="password" type="password" minlength="4" required></div>
+        <div class="field"><label>Password</label><input name="password" type="password" minlength="6" required></div>
         <div class="field"><label>Phone</label><input name="phone" maxlength="20"></div>
         <div class="field"><label>Birth date</label><input name="birth_date" type="date"></div>
         <div class="field"><label>City</label><input name="city" maxlength="50"></div>
@@ -524,10 +524,10 @@ function accountPage() {
     <div class="card"><h2>Change password</h2>
       <form data-form="password">
         <div class="field"><label>Current password</label><input type="password" name="old" required></div>
-        <div class="field"><label>New password</label><input type="password" name="new" minlength="4" required></div>
+        <div class="field"><label>New password</label><input type="password" name="new" minlength="6" required></div>
         <button class="btn">Change password</button>
       </form>
-      <p class="small muted">Stored as <span class="mono">password_hash</span>, never as plain text.</p>
+      <p class="small muted">Passwords are kept by Supabase Auth, hashed, never as plain text.</p>
     </div>
   </div>
   <div class="card" style="margin-top:16px">
@@ -940,33 +940,29 @@ function adminDb(params) {
 
 /* ================= ACTIONS ================= */
 // One login form for everyone: the email decides whether it is a staff (EMPLOYEE) or customer (CUSTOMER) account.
-function login(email, password) {
-  email = email.trim().toLowerCase();
-  const e = find('employee', x => x.email.toLowerCase() === email);
-  const c = e ? null : find('customer', x => x.email.toLowerCase() === email);
-  if (e && password === STAFF_DEMO_PASSWORD) {
-    if (!e.is_active) throw new Error('This account is deactivated.');
-    session = { kind: 'staff', id: e.employee_id };
-  } else if (c && c.password_hash === hashPassword(password)) {
-    if (!c.is_active) throw new Error('This account is deactivated.');
-    session = { kind: 'customer', id: c.customer_id };
-  } else {
-    throw new Error('Email or password is incorrect.');
-  }
-  lsSet(SESSION_KEY, session);
+async function login(email, password) {
+  await authLogin(email, password);
   toast(`Welcome, ${me().first_name}!`);
   go(session.kind === 'staff' ? '#/admin' : '#/');
 }
 
-function withErr(fn) { try { fn(); } catch (err) { toast(err.message, 'bad'); } }
+// Runs an action; database errors (constraint and rule violations) show up as a toast.
+let busy = false;
+async function withErr(fn) {
+  if (busy) return;
+  busy = true;
+  document.body.classList.add('busy');
+  try { await fn(); } catch (err) { toast(err.message, 'bad'); render(); }
+  finally { busy = false; document.body.classList.remove('busy'); }
+}
 
 const ACT = {
   bgClose(el, e) { if (e.target === el) closeModal(); },
   closeModal,
   scrollProducts() { document.getElementById('productsTop').scrollIntoView({ behavior: 'smooth' }); },
   goPo() { closeModal(); go("#/admin/po"); },
-  resetDb() { if (confirm('Reset all demo data to the initial seed?')) { resetDb(); cart = []; saveCart(); pos.lines = []; pos.last = null; toast('Demo data reset.', 'info'); render(); } },
-  logout() { session = null; lsSet(SESSION_KEY, null); toast('Logged out.', 'info'); go('#/'); },
+  reloadData() { withErr(async () => { await loadDb(); toast('Data reloaded from the database.', 'info'); render(); }); },
+  logout() { withErr(async () => { await authLogout(); pos.lines = []; pos.last = null; toast('Logged out.', 'info'); go('#/'); }); },
   demoLogin(el) { withErr(() => login(el.dataset.e, el.dataset.p)); },
   addCart(el) { addToCart(+el.dataset.id, 1); },
   cartQty(el) {
@@ -975,14 +971,14 @@ const ACT = {
     saveCart(); render();
   },
   cartRemove(el) { cart = cart.filter(x => x.product_id !== +el.dataset.id); saveCart(); render(); },
-  joinLoyalty() { const la = enrollInLoyalty(session.id); saveDb(); toast(`Welcome to the loyalty program! Card ${la.loyalty_card_no}`); render(); },
-  custCancel(el) { if (confirm('Cancel this order?')) withErr(() => { cancelOrder(+el.dataset.id); toast('Order cancelled, stock restored.'); render(); }); },
+  joinLoyalty() { withErr(async () => { const la = await enrollInLoyalty(); toast(`Welcome to the loyalty program! Card ${la.loyalty_card_no}`); render(); }); },
+  custCancel(el) { if (confirm('Cancel this order?')) withErr(async () => { await cancelOrder(+el.dataset.id); toast('Order cancelled, stock restored.'); render(); }); },
 
   posRemove(el) { pos.lines.splice(+el.dataset.i, 1); render(); },
   posAnon() { pos.customer_id = null; pos.redeem = false; render(); },
   posComplete() {
-    withErr(() => {
-      const res = createSale({ store_id: pos.store_id, employee_id: session.id, customer_id: pos.customer_id, items: pos.lines, redeemPoints: pos.redeem });
+    withErr(async () => {
+      const res = await createSale({ store_id: pos.store_id, customer_id: pos.customer_id, items: pos.lines, redeemPoints: pos.redeem });
       pos.last = res; pos.lines = []; pos.customer_id = null; pos.redeem = false;
       toast(`Sale #${res.sale.sale_id} completed.`);
       if (res.replenishment.length) toast(`${res.replenishment.length} purchase order(s) created automatically.`, 'info');
@@ -994,23 +990,28 @@ const ACT = {
       <div class="field"><label>Tracking number</label><input name="trk" required maxlength="50" value="TRK${Math.floor(100000 + Math.random() * 900000)}"></div>
       <div class="row"><button class="btn blue">Ship</button><button type="button" class="btn" data-act="closeModal">Cancel</button></div></form>`);
   },
-  deliver(el) { withErr(() => { markDelivered(+el.dataset.id); toast('Marked as delivered.'); render(); }); },
-  cancelOrder(el) { if (confirm('Cancel this order and restock items?')) withErr(() => { cancelOrder(+el.dataset.id); toast('Order cancelled.'); render(); }); },
+  deliver(el) { withErr(async () => { await markDelivered(+el.dataset.id); toast('Marked as delivered.'); render(); }); },
+  cancelOrder(el) { if (confirm('Cancel this order and restock items?')) withErr(async () => { await cancelOrder(+el.dataset.id); toast('Order cancelled.'); render(); }); },
 
   replenishOne(el) {
-    const r = automatedStockReplenishment(+el.dataset.s, +el.dataset.p);
-    openModal(`<h2>AutomatedStockReplenishment</h2>${logHtml(r.log)}<div class="row" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button>${r.order_created ? '<button class="btn blue" data-act="goPo">View purchase orders</button>' : ''}</div>`);
-    render();
+    withErr(async () => {
+      const r = await automatedStockReplenishment(+el.dataset.s, +el.dataset.p);
+      render();
+      openModal(`<h2>automated_stock_replenishment</h2>${logHtml(r.log)}<div class="row" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button>${r.order_created ? '<button class="btn blue" data-act="goPo">View purchase orders</button>' : ''}</div>`);
+    });
   },
   replenishAll(el) {
     const sid = +el.dataset.store;
     const low = db.store_inventory.filter(i => i.store_id === sid && i.quantity_on_hand < i.reorder_level);
     if (!low.length) { toast('No products below reorder level.', 'info'); return; }
-    const results = low.map(i => automatedStockReplenishment(sid, i.product_id));
-    const created = results.filter(r => r.order_created).length;
-    openModal(`<h2>Auto-replenishment · ${esc(getStore(sid).store_name)}</h2><p>${low.length} product(s) checked, <b>${created}</b> purchase order(s) created.</p>
-      ${results.map(r => logHtml(r.log)).join('<br>')}<div class="row" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button></div>`);
-    render();
+    withErr(async () => {
+      const results = [];
+      for (const i of low) results.push(await automatedStockReplenishment(sid, i.product_id));
+      const created = results.filter(r => r.order_created).length;
+      render();
+      openModal(`<h2>Auto-replenishment · ${esc(getStore(sid).store_name)}</h2><p>${low.length} product(s) checked, <b>${created}</b> purchase order(s) created.</p>
+        ${results.map(r => logHtml(r.log)).join('<br>')}<div class="row" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button></div>`);
+    });
   },
   invEdit(el) {
     const i = getInv(+el.dataset.s, +el.dataset.p), p = getProduct(i.product_id);
@@ -1074,7 +1075,7 @@ const ACT = {
       <div class="field"><label>Description</label><textarea name="desc" rows="2" maxlength="500">${esc(p.description)}</textarea></div>
       <div class="row"><button class="btn blue">Save</button><button type="button" class="btn" data-act="closeModal">Cancel</button></div></form>`);
   },
-  toggleProduct(el) { const p = getProduct(+el.dataset.id); p.is_active = !p.is_active; saveDb(); render(); },
+  toggleProduct(el) { withErr(async () => { const p = getProduct(+el.dataset.id); await dbUpdate('product', { product_id: p.product_id }, { is_active: !p.is_active }); render(); }); },
   addSupplier() {
     openModal(`<h2>New supplier</h2><form data-form="addSupplier">
       <div class="field"><label>Company name</label><input name="company_name" required maxlength="100"></div>
@@ -1087,9 +1088,9 @@ const ACT = {
       <div class="field"><label>Address</label><input name="address" maxlength="250"></div>
       <div class="row"><button class="btn blue">Save</button><button type="button" class="btn" data-act="closeModal">Cancel</button></div></form>`);
   },
-  toggleSupplier(el) { const s = getSupplier(+el.dataset.id); s.is_active = !s.is_active; saveDb(); render(); },
-  endLoyalty(el) { if (confirm('End this loyalty membership? Points stay on the record but can no longer be used.')) { getLoyalty(+el.dataset.id).is_active = false; saveDb(); toast('Loyalty membership ended.', 'info'); render(); } },
-  toggleCustomer(el) { const c = getCustomer(+el.dataset.id); c.is_active = !c.is_active; saveDb(); render(); },
+  toggleSupplier(el) { withErr(async () => { const s = getSupplier(+el.dataset.id); await dbUpdate('supplier', { supplier_id: s.supplier_id }, { is_active: !s.is_active }); render(); }); },
+  endLoyalty(el) { if (confirm('End this loyalty membership? Points stay on the record but can no longer be used.')) withErr(async () => { await dbUpdate('loyalty_account', { customer_id: +el.dataset.id }, { is_active: false }); toast('Loyalty membership ended.', 'info'); render(); }); },
+  toggleCustomer(el) { withErr(async () => { const c = getCustomer(+el.dataset.id); await dbUpdate('customer', { customer_id: c.customer_id }, { is_active: !c.is_active }); render(); }); },
   custHistory(el) {
     const c = getCustomer(+el.dataset.id);
     openModal(`<h2>${esc(fullName(c))}</h2>${historyTable(db.sale.filter(s => s.customer_id === c.customer_id).sort((a, b) => b.sale_datetime.localeCompare(a.sale_datetime)))}<div class="row" style="margin-top:12px"><button class="btn" data-act="closeModal">Close</button></div>`);
@@ -1106,10 +1107,10 @@ const ACT = {
         <div class="field"><label>Email</label><input name="email" type="email" required maxlength="100"></div>
         <div class="field"><label>Phone</label><input name="phone" maxlength="20"></div>
       </div>
-      <p class="small muted">New staff log in with the demo staff password.</p>
+      <p class="small muted">The new employee then creates a password on the Register page with this e-mail.</p>
       <div class="row"><button class="btn blue">Hire</button><button type="button" class="btn" data-act="closeModal">Cancel</button></div></form>`);
   },
-  toggleEmployee(el) { const e = getEmployee(+el.dataset.id); e.is_active = !e.is_active; saveDb(); render(); },
+  toggleEmployee(el) { withErr(async () => { const e = getEmployee(+el.dataset.id); await dbUpdate('employee', { employee_id: e.employee_id }, { is_active: !e.is_active }); render(); }); },
   async ccRun(el) {
     const withLock = el.dataset.lock === '1';
     const box = $('#ccLog');
@@ -1159,24 +1160,20 @@ const FORM = {
   addCartQty(f, d) { addToCart(+d.get('id'), Math.max(1, +d.get('qty'))); },
   login(f, d) { withErr(() => login(d.get('email'), d.get('password'))); },
   register(f, d) {
-    withErr(() => {
-      const email = d.get('email').trim().toLowerCase();
-      if (find('customer', c => c.email.toLowerCase() === email)) throw new Error('Email already registered (UNIQUE constraint).');
-      const c = {
-        customer_id: nextId('customer', 'customer_id'), first_name: d.get('first_name').trim(), last_name: d.get('last_name').trim(), email,
-        password_hash: hashPassword(d.get('password')), phone: d.get('phone') || null, city: d.get('city') || null, district: d.get('district') || null,
-        street: d.get('street') || null, birth_date: d.get('birth_date') || null, is_active: true,
-      };
-      db.customer.push(c);
-      if (d.get('loyalty')) enrollInLoyalty(c.customer_id);
-      saveDb();
-      session = { kind: 'customer', id: c.customer_id }; lsSet(SESSION_KEY, session);
-      toast('Account created. Welcome!'); go(cart.length ? '#/cart' : '#/account');
+    withErr(async () => {
+      await authRegister(d.get('email'), d.get('password'), {
+        p_first_name: d.get('first_name').trim(), p_last_name: d.get('last_name').trim(),
+        p_phone: d.get('phone') || null, p_city: d.get('city') || null, p_district: d.get('district') || null,
+        p_street: d.get('street') || null, p_birth_date: d.get('birth_date') || null, p_join_loyalty: !!d.get('loyalty'),
+      });
+      if (!session) throw new Error('Account created but not linked; log in again.');
+      toast(`Account created. Welcome, ${me().first_name}!`);
+      go(session.kind === 'staff' ? '#/admin' : cart.length ? '#/cart' : '#/account');
     });
   },
   checkout(f, d) {
-    withErr(() => {
-      const res = createSale({ store_id: webStore().store_id, customer_id: session.id, items: cart.map(l => ({ ...l })), redeemPoints: !!d.get('redeem'), shipping_address: d.get('addr').trim() });
+    withErr(async () => {
+      const res = await createSale({ store_id: webStore().store_id, customer_id: session.id, items: cart.map(l => ({ ...l })), redeemPoints: !!d.get('redeem'), shipping_address: d.get('addr').trim() });
       cart = []; saveCart();
       toast(`Order #${res.sale.sale_id} placed! ${res.earned ? `+${res.earned} points.` : ''}`);
       if (res.upgraded) toast(`🎉 Your tier was upgraded to ${res.upgraded}!`, 'info');
@@ -1184,14 +1181,15 @@ const FORM = {
     });
   },
   profile(f, d) {
-    const c = getCustomer(session.id);
-    ['phone', 'city', 'district', 'street'].forEach(k => { c[k] = d.get(k) || null; });
-    saveDb(); toast('Contact info updated.');
+    withErr(async () => {
+      const vals = {};
+      ['phone', 'city', 'district', 'street'].forEach(k => { vals[k] = d.get(k) || null; });
+      await dbUpdate('customer', { customer_id: session.id }, vals);
+      toast('Contact info updated.');
+    });
   },
   password(f, d) {
-    const c = getCustomer(session.id);
-    if (c.password_hash !== hashPassword(d.get('old'))) { toast('Current password is wrong.', 'bad'); return; }
-    c.password_hash = hashPassword(d.get('new')); saveDb(); f.reset(); toast('Password changed.');
+    withErr(async () => { await authChangePassword(d.get('old'), d.get('new')); f.reset(); toast('Password changed.'); });
   },
   posAdd(f, d) {
     const pid = +d.get('pid'), qty = Math.max(1, +d.get('qty'));
@@ -1220,68 +1218,76 @@ const FORM = {
   },
   findSale(f, d) { go('#/admin/returns?sale=' + d.get('sid')); },
   doReturn(f, d) {
-    withErr(() => {
-      const r = processReturn({ sale_item_id: +d.get('si'), quantity: +d.get('qty'), reason: d.get('reason'), restock: !!d.get('restock'), store_id: +d.get('store'), employee_id: session.id });
+    withErr(async () => {
+      const r = await processReturn({ sale_item_id: +d.get('si'), quantity: +d.get('qty'), reason: d.get('reason'), restock: !!d.get('restock'), store_id: +d.get('store') });
       toast(`Return #${r.return_id} processed. Refund ${fmt(r.refund_amount)}.`); render();
     });
   },
-  ship(f, d) { withErr(() => { shipOrder(+d.get('id'), d.get('trk').trim()); closeModal(); toast('Order shipped.'); render(); }); },
+  ship(f, d) { withErr(async () => { await shipOrder(+d.get('id'), d.get('trk').trim()); closeModal(); toast('Order shipped.'); render(); }); },
   invEdit(f, d) {
-    const i = getInv(+d.get('s'), +d.get('p'));
-    const q = +d.get('q');
-    if (q < 0) { toast('Quantity cannot be negative.', 'bad'); return; }
-    Object.assign(i, { quantity_on_hand: q, unit_price: r2(+d.get('price')), reorder_level: +d.get('lvl'), reorder_quantity: +d.get('rq'), is_available: !!d.get('avail') });
-    saveDb(); closeModal(); toast('Inventory updated.'); render();
+    withErr(async () => {
+      await dbUpdate('store_inventory', { store_id: +d.get('s'), product_id: +d.get('p') },
+        { quantity_on_hand: +d.get('q'), unit_price: r2(+d.get('price')), reorder_level: +d.get('lvl'), reorder_quantity: +d.get('rq'), is_available: !!d.get('avail') });
+      closeModal(); toast('Inventory updated.'); render();
+    });
   },
   invAdd(f, d) {
-    const p = getProduct(+d.get('p'));
-    db.store_inventory.push({ store_id: +d.get('s'), product_id: p.product_id, quantity_on_hand: +d.get('q'), unit_price: d.get('price') ? r2(+d.get('price')) : p.base_price, reorder_level: +d.get('lvl'), reorder_quantity: +d.get('rq'), is_available: true });
-    saveDb(); closeModal(); toast('Product added to store.'); render();
+    withErr(async () => {
+      const p = getProduct(+d.get('p'));
+      await dbInsert('store_inventory', { store_id: +d.get('s'), product_id: p.product_id, quantity_on_hand: +d.get('q'), unit_price: d.get('price') ? r2(+d.get('price')) : p.base_price, reorder_level: +d.get('lvl'), reorder_quantity: +d.get('rq'), is_available: true });
+      closeModal(); toast('Product added to store.'); render();
+    });
   },
   receivePo(f, d) {
-    withErr(() => {
+    withErr(async () => {
       const id = +d.get('id');
       let n = 0;
-      poItems(id).forEach(i => { const v = +(d.get('r_' + i.product_id) || 0); if (v > 0) { receiveItem(id, i.product_id, v); n += v; } });
+      try {
+        for (const i of poItems(id)) { const v = +(d.get('r_' + i.product_id) || 0); if (v > 0) { await receiveItem(id, i.product_id, v); n += v; } }
+      } finally { await loadDb(); }
       closeModal(); toast(n ? `${n} unit(s) received into inventory.` : 'Nothing received.', n ? 'ok' : 'info'); render();
     });
   },
   newPo(f, d) {
-    withErr(() => {
+    withErr(async () => {
       const lines = [0, 1, 2].filter(n => d.get('p' + n)).map(n => {
         const q = +d.get('q' + n), c = +d.get('c' + n);
         if (!q || q < 1) throw new Error('Every line needs a quantity.');
         return { product_id: +d.get('p' + n), quantity: q, unit_cost: c || Math.round(getProduct(+d.get('p' + n)).base_price * 0.72) };
       });
-      const id = createPurchaseOrder(+d.get('store'), +d.get('sup'), lines);
+      const id = await createPurchaseOrder(+d.get('store'), +d.get('sup'), lines);
       closeModal(); toast(`Purchase order #${id} created.`); render();
     });
   },
   saveProduct(f, d) {
-    withErr(() => {
+    withErr(async () => {
       const id = +d.get('id'), barcode = d.get('barcode').trim();
       if (find('product', p => p.barcode === barcode && p.product_id !== id)) throw new Error('Barcode must be unique.');
       const vals = { product_name: d.get('name').trim(), brand: d.get('brand').trim(), barcode, category_id: +d.get('cat'), base_price: r2(+d.get('price')), description: d.get('desc') || null };
-      if (id) Object.assign(getProduct(id), vals);
-      else db.product.push({ product_id: nextId('product', 'product_id'), ...vals, is_active: true, icon: '📦' });
-      saveDb(); closeModal(); toast('Product saved.'); render();
+      if (id) await dbUpdate('product', { product_id: id }, vals);
+      else await dbInsert('product', { ...vals, is_active: true });
+      closeModal(); toast('Product saved.'); render();
     });
   },
   addCategory(f, d) {
-    db.category.push({ category_id: nextId('category', 'category_id'), category_name: d.get('name').trim(), description: d.get('desc') || null, parent_category_id: d.get('parent') ? +d.get('parent') : null });
-    saveDb(); toast('Category added.'); render();
+    withErr(async () => {
+      await dbInsert('category', { category_name: d.get('name').trim(), description: d.get('desc') || null, parent_category_id: d.get('parent') ? +d.get('parent') : null });
+      toast('Category added.'); render();
+    });
   },
   addSupplier(f, d) {
-    const s = { supplier_id: nextId('supplier', 'supplier_id'), is_active: true };
-    ['company_name', 'contact_person', 'phone', 'email', 'city', 'address'].forEach(k => { s[k] = d.get(k) || null; });
-    db.supplier.push(s); saveDb(); closeModal(); toast('Supplier added.'); render();
+    withErr(async () => {
+      const s = { is_active: true };
+      ['company_name', 'contact_person', 'phone', 'email', 'city', 'address'].forEach(k => { s[k] = d.get(k) || null; });
+      await dbInsert('supplier', s); closeModal(); toast('Supplier added.'); render();
+    });
   },
   hire(f, d) {
-    withErr(() => {
+    withErr(async () => {
       const email = d.get('email').trim().toLowerCase();
       if (find('employee', e => e.email.toLowerCase() === email)) throw new Error('Email already in use (UNIQUE).');
-      db.employee.push({ employee_id: nextId('employee', 'employee_id'), first_name: d.get('first_name').trim(), last_name: d.get('last_name').trim(), job_title: d.get('job_title'), email, phone: d.get('phone') || null, hire_date: todayIso(), store_id: +d.get('store'), is_active: true });
-      saveDb(); closeModal(); toast('Employee hired.'); render();
+      await dbInsert('employee', { first_name: d.get('first_name').trim(), last_name: d.get('last_name').trim(), job_title: d.get('job_title'), email, phone: d.get('phone') || null, hire_date: todayIso(), store_id: +d.get('store'), is_active: true });
+      closeModal(); toast('Employee hired.'); render();
     });
   },
   productSearch(f, d) { go('#/admin/products?q=' + encodeURIComponent(d.get('q').trim())); },
@@ -1289,13 +1295,13 @@ const FORM = {
 };
 
 const CHANGE = {
-  jobTitle(el) { const e = getEmployee(+el.dataset.id); e.job_title = el.value; saveDb(); toast(`${fullName(e)} is now ${e.job_title}.`); render(); },
+  jobTitle(el) { withErr(async () => { const e = getEmployee(+el.dataset.id); await dbUpdate('employee', { employee_id: e.employee_id }, { job_title: el.value }); toast(`${fullName(e)} is now ${el.value}.`); render(); }); },
   shopStore(el) { const p = new URLSearchParams(location.hash.split('?')[1] || ''); go(shopLink(p, { store: el.value === String(webStore().store_id) ? null : el.value })); },
   posStore(el) { pos.store_id = +el.value; pos.lines = []; render(); },
   posRedeem(el) { pos.redeem = el.checked; render(); },
   invStore(el) { go(`#/admin/inventory?store=${el.value}`); },
   invLow(el) { const p = new URLSearchParams(location.hash.split('?')[1] || ''); if (el.checked) p.set('low', '1'); else p.delete('low'); go('#/admin/inventory?' + p.toString()); },
-  transfer(el) { const e = getEmployee(+el.dataset.id); e.store_id = +el.value; saveDb(); toast(`${fullName(e)} transferred to ${getStore(e.store_id).store_name}.`); render(); },
+  transfer(el) { withErr(async () => { const e = getEmployee(+el.dataset.id); await dbUpdate('employee', { employee_id: e.employee_id }, { store_id: +el.value }); toast(`${fullName(e)} transferred to ${getStore(+el.value).store_name}.`); render(); }); },
 };
 
 document.addEventListener('click', e => {
@@ -1317,6 +1323,7 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => { if (e.target.dataset.input === 'calc') updateCalc(); });
 window.addEventListener('hashchange', render);
 
-loadDb();
-if (session && !me()) session = null;
-render();
+$('#app').innerHTML = '<div class="card empty"><h2>Loading…</h2><p>Connecting to the database.</p></div>';
+initData().then(render).catch(err => {
+  $('#app').innerHTML = `<div class="card empty"><h2>The database is not reachable</h2><p>${esc(err.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;
+});
