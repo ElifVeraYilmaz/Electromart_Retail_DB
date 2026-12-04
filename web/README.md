@@ -1,4 +1,4 @@
-# Nova Retail – Database Management demo sitesi
+# ElectroMart – Database Management demo sitesi
 
 ER diyagramındaki 14 tabloyu ve UML sınıf diyagramındaki metotları birebir taklit eden, kurulum gerektirmeyen demo.
 Açık artırma modülü bilerek eklenmedi.

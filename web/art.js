@@ -2,7 +2,7 @@
 /* Flat SVG product illustrations, picked from the product's category so new products get one too. */
 
 const ART_BG = { 1: '#E3EBFA', 4: '#ECE5FA', 7: '#E0ECF7', 9: '#DFF1E7', 11: '#FAEBE0' };
-const C = { ink: '#1E3354', mid: '#3F5F8C', soft: '#8FB0DB', pale: '#C9DAF0', lime: '#C6EE5F', white: '#F7F9FC' };
+const C = { ink: '#1E3354', mid: '#3F5F8C', soft: '#8FB0DB', pale: '#C9DAF0', lime: '#F26A1F', white: '#F7F9FC' };
 
 const ART = {
   phone: `<rect x="76" y="14" width="48" height="96" rx="10" fill="${C.ink}"/><rect x="80" y="20" width="40" height="82" rx="6" fill="url(#g)"/><rect x="93" y="23" width="14" height="4" rx="2" fill="${C.ink}"/>`,

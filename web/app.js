@@ -296,7 +296,7 @@ const titleCase = t => t[0] + t.slice(1).toLowerCase();
 
 function memberCard({ name, tier, cardNo, points }) {
   return `<div class="mcard">
-    <div class="mcard-top"><span class="mcard-brand"><span class="logo">N</span>Nova Rewards</span><span class="tag tier-${tier}">${titleCase(tier)}</span></div>
+    <div class="mcard-top"><span class="mcard-brand"><span class="logo">EM</span>ElectroMart Rewards</span><span class="tag tier-${tier}">${titleCase(tier)}</span></div>
     <div class="chip"></div>
     <div class="mcard-no">${esc(cardNo)}</div>
     <div class="mcard-bottom"><div><small>Member</small>${esc(name)}</div><div class="right"><small>Points</small>${esc(points)}</div></div>
@@ -319,10 +319,10 @@ function loyaltyPage() {
     card = memberCard({ name: fullName(cust), tier: myTier, cardNo: fmtCard(la.loyalty_card_no), points: la.points_balance });
   } else if (cust) {
     head = `<h1>Every purchase pays you back.</h1><p>You have an account, so joining takes one click. Your past purchases count toward your first tier right away.</p>`;
-    cta = `<button class="btn primary lg" data-act="joinLoyalty">Join Nova Rewards</button>`;
+    cta = `<button class="btn primary lg" data-act="joinLoyalty">Join ElectroMart Rewards</button>`;
     card = memberCard({ name: fullName(cust), tier: 'BRONZE', cardNo: 'LC•• •••• ••••', points: 0 });
   } else {
-    head = `<h1>Every purchase pays you back.</h1><p>Nova Rewards is free. Earn points online and in every store, spend them like cash, and get up to 8% off as your tier grows.</p>`;
+    head = `<h1>Every purchase pays you back.</h1><p>ElectroMart Rewards is free. Earn points online and in every store, spend them like cash, and get up to 8% off as your tier grows.</p>`;
     cta = isStaff() ? `<a class="btn ghost-light lg" href="#/admin/customers">View members in the admin panel</a>`
       : `<a class="btn primary lg" href="#/register">Create an account and join</a><a class="btn ghost-light lg" href="#/login">Log in</a>`;
     card = memberCard({ name: 'Your name here', tier: 'BRONZE', cardNo: 'LC•• •••• ••••', points: 0 });
@@ -443,6 +443,7 @@ function loginPage() {
   return `
   <div class="login-wrap">
     <div class="card">
+      <img class="login-logo" src="electromart-logo.png" alt="ElectroMart, Technology &amp; Retail">
       <h1>Log in</h1>
       <p class="muted small">Customers and staff use the same form. Staff accounts open the admin panel.</p>
       <form data-form="login">

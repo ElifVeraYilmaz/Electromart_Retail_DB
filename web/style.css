@@ -1,7 +1,7 @@
 /*
  * Design tokens
  * ink   #13213D  deep navy: header text, hero, sidebar, primary buttons
- * lime  #C6EE5F  the one loud colour: primary CTA, active states, stock bars
+ * orange #F26A1F the ElectroMart logo colour: primary CTA, active states, stock bars
  * paper #F4F6F9  page background (cool, not cream)
  * Type: Bricolage Grotesque for headings / numbers, Figtree for UI text.
  */
@@ -9,9 +9,9 @@
   --ink: #13213D;
   --ink-2: #1D3158;
   --ink-3: #2A4170;
-  --lime: #C6EE5F;
-  --lime-2: #B3DE45;
-  --lime-soft: #EEF8D3;
+  --lime: #F26A1F;
+  --lime-2: #D9560E;
+  --lime-soft: #FDEBDF;
   --paper: #F4F6F9;
   --surface: #FFFFFF;
   --line: #E2E7EF;
@@ -108,7 +108,7 @@ main { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px; }
   transition: background .15s, border-color .15s;
 }
 .btn:hover { background: var(--paper); border-color: #cfd6e2; text-decoration: none; }
-.btn.primary { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+.btn.primary { background: var(--lime); border-color: var(--lime); color: #fff; }
 .btn.primary:hover { background: var(--lime-2); border-color: var(--lime-2); }
 .btn.blue { background: var(--ink); border-color: var(--ink); color: #fff; }
 .btn.blue:hover { background: var(--ink-2); }
@@ -137,7 +137,7 @@ input[type=checkbox] { width: 17px; height: 17px; min-height: 0; accent-color: v
 .tag.warn { background: var(--warn-soft); color: var(--warn); }
 .tag.bad { background: var(--bad-soft); color: var(--bad); }
 .tag.blue { background: var(--blue-soft); color: var(--blue); }
-.tag.red { background: var(--lime-soft); color: #3E5A0B; }
+.tag.red { background: var(--lime-soft); color: #9A3B07; }
 .tier-BRONZE { background: #F5E7DA; color: #8A4B1C; }
 .tier-SILVER { background: #E9EDF2; color: #4A5566; }
 .tier-GOLD { background: #FBEFC5; color: #7A5900; }
@@ -184,7 +184,7 @@ main.wide { max-width: 1480px; }
 .hero::after { content: ""; position: absolute; width: 560px; height: 560px; right: -140px; top: -120px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .07); box-shadow: 0 0 0 70px rgba(255, 255, 255, .015); pointer-events: none; }
 .hero h1 { font-size: clamp(38px, 5.4vw, 66px); line-height: .98; letter-spacing: -.045em; font-weight: 800; margin: 0 0 22px; max-width: 12ch; }
 .hero p { color: #C3CEE2; font-size: 17px; max-width: 46ch; margin: 0 0 30px; }
-.hero .tier-note { display: inline-flex; gap: 8px; align-items: center; background: rgba(198, 238, 95, .12); color: var(--lime); border-radius: 99px; padding: 6px 14px; font-size: 13.5px; font-weight: 600; margin-bottom: 22px; }
+.hero .tier-note { display: inline-flex; gap: 8px; align-items: center; background: rgba(242, 106, 31, .16); color: var(--lime); border-radius: 99px; padding: 6px 14px; font-size: 13.5px; font-weight: 600; margin-bottom: 22px; }
 .hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
 
 .live { position: relative; z-index: 1; background: #fff; color: var(--ink); border-radius: 22px; padding: 22px 22px 18px; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .45); transform: rotate(-1.5deg); }
@@ -213,7 +213,7 @@ main.wide { max-width: 1480px; }
 .pills a.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .subpills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
 .subpills a { padding: 4px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--line-2); }
-.subpills a.on { background: var(--lime-soft); color: #3E5A0B; }
+.subpills a.on { background: var(--lime-soft); color: #9A3B07; }
 .subpills a:hover { text-decoration: none; color: var(--ink); }
 .search { position: relative; width: 260px; }
 .search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 17px; color: var(--muted); }
@@ -256,15 +256,15 @@ main.wide { max-width: 1480px; }
   box-shadow: 0 34px 60px -24px rgba(0, 0, 0, .6); transform: rotate(-4deg);
   position: relative; overflow: hidden;
 }
-.mcard::after { content: ""; position: absolute; right: -60px; bottom: -80px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(198, 238, 95, .28), transparent 65%); }
+.mcard::after { content: ""; position: absolute; right: -60px; bottom: -80px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(242, 106, 31, .35), transparent 65%); }
 .mcard-top { display: flex; justify-content: space-between; align-items: center; }
 .mcard-brand { display: flex; gap: 9px; align-items: center; font: 700 16px var(--display); }
 .mcard-brand .logo { width: 30px; height: 30px; border-radius: 9px; font-size: 16px; background: var(--lime); color: var(--ink); }
-.mcard .chip { width: 46px; height: 34px; border-radius: 7px; background: linear-gradient(135deg, #E5F6B8, #B3DE45); }
+.mcard .chip { width: 46px; height: 34px; border-radius: 7px; background: linear-gradient(135deg, #FFD2B3, #F26A1F); }
 .mcard-no { font: 600 21px/1 var(--display); letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 .mcard-bottom { display: flex; justify-content: space-between; font-weight: 600; font-size: 15px; position: relative; z-index: 1; }
 .mcard-bottom small { display: block; font-size: 11.5px; color: #9FB0CD; font-weight: 500; margin-bottom: 2px; }
-.notice { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--lime-soft); border: 1px solid #DCEFAE; border-radius: var(--r); padding: 16px 20px; margin-bottom: 44px; color: #2E440A; }
+.notice { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; background: var(--lime-soft); border: 1px solid #F8CFB3; border-radius: var(--r); padding: 16px 20px; margin-bottom: 44px; color: #6E2A05; }
 .notice > div { max-width: 70ch; }
 .tiers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .tier { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 22px; display: flex; flex-direction: column; gap: 10px; }
@@ -275,7 +275,7 @@ main.wide { max-width: 1480px; }
 .tier-min { font-size: 13.5px; font-weight: 600; padding-bottom: 12px; border-bottom: 1px solid var(--line-2); }
 .tier ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 7px; font-size: 14px; }
 .tier li { display: flex; gap: 9px; }
-.tier li::before { content: ""; flex: none; width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; background: var(--lime-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.2 4.8-4.8' fill='none' stroke='%233E5A0B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.tier li::before { content: ""; flex: none; width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; background: var(--lime-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.2 4.8-4.8' fill='none' stroke='%239A3B07' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
 .tier-progress { height: 8px; background: var(--line-2); border-radius: 4px; overflow: hidden; margin-top: auto; }
 .tier-progress div { height: 100%; background: var(--lime-2); border-radius: 4px; }
 .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 16px; }
@@ -298,7 +298,7 @@ main.wide { max-width: 1480px; }
 .side .who span { font-size: 12.5px; color: #9FB0CD; }
 .side a { display: block; padding: 9px 12px; border-radius: 10px; color: #C9D4E7; font-size: 14px; font-weight: 500; }
 .side a:hover { background: rgba(255, 255, 255, .07); color: #fff; text-decoration: none; }
-.side a.active { background: var(--lime); color: var(--ink); font-weight: 700; }
+.side a.active { background: var(--lime); color: #fff; font-weight: 700; }
 .side .grp { font-size: 12px; color: #7F92B5; padding: 14px 12px 4px; font-weight: 600; }
 .kpi { padding: 20px 22px; }
 .kpi .v { overflow-wrap: anywhere; font: 800 clamp(22px, 2.3vw, 28px)/1.1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin-top: 6px; }
@@ -426,3 +426,9 @@ main.wide { max-width: 1480px; }
 /* while a database call is running */
 body.busy { cursor: progress; }
 body.busy main { opacity: .75; pointer-events: none; }
+
+/* ElectroMart brand: "Electro" in navy, "Mart" in the logo orange */
+.brand em { font-style: normal; color: var(--lime); }
+.brand .logo { font-size: 15px; letter-spacing: -.02em; }
+.brand small { text-transform: none; }
+.login-logo { display: block; width: 190px; max-width: 100%; border-radius: 14px; margin: 0 0 20px; }
