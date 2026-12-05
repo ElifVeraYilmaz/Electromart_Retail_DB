@@ -10,6 +10,8 @@ PostgreSQL schema, functions and demo data for the Phase 1 report design. The li
 | `migrations/20261205000003_business_functions.sql` | 3.5.2, 3.6.3, 3.9 | `automated_stock_replenishment` and the sale, return, receive, ship and cancel functions |
 | `migrations/20261205000004_auth_rls_api.sql` | 1.4, 1.6, 3.6.3, 3.7.2 | Row Level Security per role and the `api_*` functions the website calls |
 | `migrations/20261205000005_api_table_grants.sql` | | Table privileges for the API roles (RLS still filters rows) |
+| `migrations/20261205000006_sale_item_as_in_report.sql` | 3.12.1 | Drops a UNIQUE constraint the report does not define |
+| `migrations/20261205000007_reporting_views.sql` | 3.10, 3.12.2 | Views `v_low_stock` and `v_store_daily_sales` (run with the caller's rights, so RLS applies) |
 | `seed.sql` | 3.7.4 | Demo data: 3 physical stores + 1 web store, generated from `web/data.js` |
 | `generate_seed.js` | | Rebuilds `seed.sql`: `node supabase/generate_seed.js` |
 | `queries/operational_queries.sql` | 3.12.2 | Relational algebra queries A to F |

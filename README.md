@@ -11,8 +11,8 @@ stores and one online store, all in one PostgreSQL database on Supabase.
 
 | Folder / file | Report section | Contents |
 |---|---|---|
-| `supabase/electromart_full_schema.sql` | 3.5, 3.6, 3.12.1, 3.13.1 | The whole schema in one file: 14 tables, constraints, indexes, functions, access rules |
-| `supabase/migrations/` | same | The same schema as six ordered migrations, as applied to Supabase |
+| `supabase/electromart_full_schema.sql` | 3.5, 3.6, 3.12.1, 3.13.1 | The whole schema in one file: 14 tables, constraints, indexes, views, functions, access rules |
+| `supabase/migrations/` | same | The same schema as seven ordered migrations, as applied to Supabase |
 | `supabase/seed.sql` | 3.7.4 | Demo data: 3 physical stores + web store, 14 products, 195 sales, suppliers, purchase orders |
 | `supabase/queries/operational_queries.sql` | 3.12.2 | Relational algebra queries A–F in SQL |
 | `supabase/tests/phase1_report_tests.sql` | 3.5.5, 3.9 | SQL tests of the replenishment example and ECT-01..ECT-07 |
