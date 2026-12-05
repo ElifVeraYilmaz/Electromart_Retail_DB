@@ -49,7 +49,7 @@ The website calls only the `api_*` functions; the inner functions of migration 3
 | Account | Password |
 |---|---|
 | ali@ / selin@ / emre@ / defne@ / kerem@example.com | demo1234 |
-| admin@, ayse.yilmaz@, deniz.aydin@, mehmet.kaya@ ... techretail.com | staff123 |
+| admin@, ayse.yilmaz@, deniz.aydin@, mehmet.kaya@ ... electromart.com | staff123 |
 
 They were created with `node supabase/create_demo_accounts.js` while "Confirm email" was off in Supabase Auth.
 A newly hired employee creates their password on the Register page with the e-mail the manager entered.

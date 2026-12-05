@@ -435,10 +435,10 @@ function loginPage() {
   const demo = [
     ['customer', 'ali@example.com', CUSTOMER_DEMO_PASSWORD, 'Customer · Gold member'],
     ['customer', 'emre@example.com', CUSTOMER_DEMO_PASSWORD, 'Customer · not in loyalty program'],
-    ['staff', 'admin@techretail.com', STAFF_DEMO_PASSWORD, 'Admin · all stores'],
-    ['staff', 'ayse.yilmaz@techretail.com', STAFF_DEMO_PASSWORD, 'Store Manager · Kadıköy'],
-    ['staff', 'deniz.aydin@techretail.com', STAFF_DEMO_PASSWORD, 'Store Manager · Web Store'],
-    ['staff', 'mehmet.kaya@techretail.com', STAFF_DEMO_PASSWORD, 'Cashier · Kadıköy'],
+    ['staff', 'admin@electromart.com', STAFF_DEMO_PASSWORD, 'Admin · all stores'],
+    ['staff', 'ayse.yilmaz@electromart.com', STAFF_DEMO_PASSWORD, 'Store Manager · Kadıköy'],
+    ['staff', 'deniz.aydin@electromart.com', STAFF_DEMO_PASSWORD, 'Store Manager · Web Store'],
+    ['staff', 'mehmet.kaya@electromart.com', STAFF_DEMO_PASSWORD, 'Cashier · Kadıköy'],
   ];
   return `
   <div class="login-wrap">

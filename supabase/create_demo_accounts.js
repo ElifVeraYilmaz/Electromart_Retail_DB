@@ -8,7 +8,7 @@ const CUSTOMER_PASSWORD = 'demo1234';
 const STAFF_PASSWORD = 'staff123';
 const customers = ['ali', 'selin', 'emre', 'defne', 'kerem'].map(n => `${n}@example.com`);
 const staff = ['admin', 'deniz.aydin', 'ayse.yilmaz', 'mehmet.kaya', 'zeynep.demir', 'can.ozturk', 'elif.sahin', 'burak.arslan']
-  .map(n => `${n}@techretail.com`);
+  .map(n => `${n}@electromart.com`);
 
 async function signUp(email, password) {
   const res = await fetch(`${URL}/auth/v1/signup`, {

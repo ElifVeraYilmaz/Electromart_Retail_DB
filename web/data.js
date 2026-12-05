@@ -473,14 +473,14 @@ function seedDb() {
   ].map(([customer_id, loyalty_card_no, tier_level, points_balance, tier_joined_date]) => ({ customer_id, loyalty_card_no, tier_level, points_balance, tier_joined_date, is_active: true }));
 
   d.employee = [
-    ['Admin', 'User', 'Admin', 'admin@techretail.com', 1],
-    ['Deniz', 'Aydın', 'Store Manager', 'deniz.aydin@techretail.com', 1],
-    ['Ayşe', 'Yılmaz', 'Store Manager', 'ayse.yilmaz@techretail.com', 2],
-    ['Mehmet', 'Kaya', 'Cashier', 'mehmet.kaya@techretail.com', 2],
-    ['Zeynep', 'Demir', 'Store Manager', 'zeynep.demir@techretail.com', 3],
-    ['Can', 'Öztürk', 'Cashier', 'can.ozturk@techretail.com', 3],
-    ['Elif', 'Şahin', 'Store Manager', 'elif.sahin@techretail.com', 4],
-    ['Burak', 'Arslan', 'Cashier', 'burak.arslan@techretail.com', 4],
+    ['Admin', 'User', 'Admin', 'admin@electromart.com', 1],
+    ['Deniz', 'Aydın', 'Store Manager', 'deniz.aydin@electromart.com', 1],
+    ['Ayşe', 'Yılmaz', 'Store Manager', 'ayse.yilmaz@electromart.com', 2],
+    ['Mehmet', 'Kaya', 'Cashier', 'mehmet.kaya@electromart.com', 2],
+    ['Zeynep', 'Demir', 'Store Manager', 'zeynep.demir@electromart.com', 3],
+    ['Can', 'Öztürk', 'Cashier', 'can.ozturk@electromart.com', 3],
+    ['Elif', 'Şahin', 'Store Manager', 'elif.sahin@electromart.com', 4],
+    ['Burak', 'Arslan', 'Cashier', 'burak.arslan@electromart.com', 4],
   ].map(([first_name, last_name, job_title, email, store_id], i) => ({
     employee_id: i + 1, first_name, last_name, job_title, email, phone: '0500 200 00 ' + String(10 + i), hire_date: iso(day(300 + i * 40)), store_id, is_active: true,
   }));

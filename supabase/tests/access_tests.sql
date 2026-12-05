@@ -37,7 +37,7 @@ insert into access_result (test, result) select 'Customer cannot read purchase o
 reset role;
 
 -- Cashier (Mehmet, Kadıköy = store 2)
-select pg_temp.act_as('authenticated', 'mehmet.kaya@techretail.com');
+select pg_temp.act_as('authenticated', 'mehmet.kaya@electromart.com');
 insert into access_result (test, result) select 'Cashier sees only own store sales',
   case when (select count(distinct store_id) from sale) = 1 and (select min(store_id) from sale) = 2 then 'PASS' else 'FAIL' end;
 insert into access_result (test, result) select 'Cashier cannot read purchase orders',
@@ -45,7 +45,7 @@ insert into access_result (test, result) select 'Cashier cannot read purchase or
 reset role;
 
 -- Store manager (Ayşe): network-wide
-select pg_temp.act_as('authenticated', 'ayse.yilmaz@techretail.com');
+select pg_temp.act_as('authenticated', 'ayse.yilmaz@electromart.com');
 insert into access_result (test, result) select 'Manager sees every store and purchase orders',
   case when (select count(distinct store_id) from sale) = 4 and (select count(*) from purchase_order) > 0 then 'PASS' else 'FAIL' end;
 reset role;
@@ -57,7 +57,7 @@ declare r text;
 begin
   -- Cashier selling at another store
   begin
-    perform pg_temp.act_as('authenticated', 'mehmet.kaya@techretail.com');
+    perform pg_temp.act_as('authenticated', 'mehmet.kaya@electromart.com');
     perform api_create_sale(3, '[{"product_id": 3, "quantity": 1}]');
     r := 'FAIL: accepted';
     raise exception 'ROLLBACK_TEST';
@@ -69,7 +69,7 @@ begin
   -- Cashier selling at own store
   r := null;
   begin
-    perform pg_temp.act_as('authenticated', 'mehmet.kaya@techretail.com');
+    perform pg_temp.act_as('authenticated', 'mehmet.kaya@electromart.com');
     r := 'PASS: sale ' || api_create_sale(2, '[{"product_id": 3, "quantity": 1}]');
     raise exception 'ROLLBACK_TEST';
   exception when others then if sqlerrm <> 'ROLLBACK_TEST' then r := 'FAIL: ' || sqlerrm; end if;

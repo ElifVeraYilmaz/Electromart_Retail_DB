@@ -12,10 +12,10 @@ Altbilgideki **Reload data** veritabanından yeniden okur. Demo verisini sıfır
 |---|---|---|
 | Müşteri (Gold) | ali@example.com | demo1234 |
 | Müşteri (sadakat yok) | emre@example.com | demo1234 |
-| Admin (tüm mağazalar) | admin@techretail.com | staff123 |
-| Mağaza müdürü – Kadıköy | ayse.yilmaz@techretail.com | staff123 |
-| Mağaza müdürü – Web Store | deniz.aydin@techretail.com | staff123 |
-| Kasiyer – Kadıköy | mehmet.kaya@techretail.com | staff123 |
+| Admin (tüm mağazalar) | admin@electromart.com | staff123 |
+| Mağaza müdürü – Kadıköy | ayse.yilmaz@electromart.com | staff123 |
+| Mağaza müdürü – Web Store | deniz.aydin@electromart.com | staff123 |
+| Kasiyer – Kadıköy | mehmet.kaya@electromart.com | staff123 |
 
 Müşteri hesapları Admin Panel linkini görmez; `#/admin` adresini elle yazsalar da "Staff only" sayfası çıkar.
 
