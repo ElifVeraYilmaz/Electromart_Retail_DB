@@ -1,0 +1,31 @@
+extra_sales,sale_rows,sale_item_rows,product_rows,query,description,ms_with_indexes,scan_with,ms_without_indexes,scan_without
+10000,10196,15260,514,Q1,Product lookup by barcode (POS scan),0.039,Index Scan,0.039,Index Scan
+10000,10196,15260,514,Q2,Stock check for one product in one store,0.037,Index Scan,0.037,Index Scan
+10000,10196,15260,514,Q3,"Customer purchase history, newest first",0.094,Index Scan,1.443,Seq Scan
+10000,10196,15260,514,Q4,Branch sales report for one week,0.129,"Bitmap Heap Scan, Bitmap Index Scan",1.566,Seq Scan
+10000,10196,15260,514,Q5,Receipt reconstruction for one sale,0.051,Index Scan,1.948,"Index Scan, Seq Scan"
+10000,10196,15260,514,Q6,Low stock check (3.12.2 A),0.381,"Bitmap Heap Scan, Bitmap Index Scan, Seq Scan",0.519,Seq Scan
+10000,10196,15260,514,Q7,Incoming stock for replenishment (3.5 step 3),0.043,Index Scan,0.105,"Index Scan, Seq Scan"
+10000,10196,15260,514,Q8,Active online deliveries,0.316,Index Only Scan,0.562,Seq Scan
+10000,10196,15260,514,Q9,Storefront keyword search (ILIKE),0.247,Seq Scan,0.259,Seq Scan
+10000,10196,15260,514,Q10,Market basket: products bought with product 1,0.237,Index Scan,5.261,Seq Scan
+50000,50196,75221,2514,Q1,Product lookup by barcode (POS scan),0.041,Index Scan,0.04,Index Scan
+50000,50196,75221,2514,Q2,Stock check for one product in one store,0.037,Index Scan,0.037,Index Scan
+50000,50196,75221,2514,Q3,"Customer purchase history, newest first",0.106,Index Scan,6.97,Seq Scan
+50000,50196,75221,2514,Q4,Branch sales report for one week,0.415,"Bitmap Heap Scan, Bitmap Index Scan",7.761,Seq Scan
+50000,50196,75221,2514,Q5,Receipt reconstruction for one sale,0.05,Index Scan,6.722,"Index Scan, Seq Scan"
+50000,50196,75221,2514,Q6,Low stock check (3.12.2 A),1.392,"Bitmap Heap Scan, Bitmap Index Scan, Seq Scan",1.818,"Index Scan, Seq Scan"
+50000,50196,75221,2514,Q7,Incoming stock for replenishment (3.5 step 3),0.052,Index Scan,0.15,Index Scan
+50000,50196,75221,2514,Q8,Active online deliveries,1.473,Index Only Scan,2.528,Seq Scan
+50000,50196,75221,2514,Q9,Storefront keyword search (ILIKE),0.276,Seq Scan,0.262,Seq Scan
+50000,50196,75221,2514,Q10,Market basket: products bought with product 1,0.244,Index Scan,20.64,Seq Scan
+200000,200196,300220,10014,Q1,Product lookup by barcode (POS scan),0.04,Index Scan,0.041,Index Scan
+200000,200196,300220,10014,Q2,Stock check for one product in one store,0.038,Index Scan,0.038,Index Scan
+200000,200196,300220,10014,Q3,"Customer purchase history, newest first",0.121,Index Scan,21.782,Seq Scan
+200000,200196,300220,10014,Q4,Branch sales report for one week,1.227,Index Scan,23.021,Seq Scan
+200000,200196,300220,10014,Q5,Receipt reconstruction for one sale,0.05,Index Scan,20.411,"Index Scan, Seq Scan"
+200000,200196,300220,10014,Q6,Low stock check (3.12.2 A),5.936,"Bitmap Heap Scan, Bitmap Index Scan, Seq Scan",6.815,"Index Scan, Seq Scan"
+200000,200196,300220,10014,Q7,Incoming stock for replenishment (3.5 step 3),0.045,Index Scan,0.47,Index Scan
+200000,200196,300220,10014,Q8,Active online deliveries,5.312,Index Only Scan,10.002,Seq Scan
+200000,200196,300220,10014,Q9,Storefront keyword search (ILIKE),0.365,Seq Scan,0.374,Seq Scan
+200000,200196,300220,10014,Q10,Market basket: products bought with product 1,0.297,Index Scan,49.711,Seq Scan
