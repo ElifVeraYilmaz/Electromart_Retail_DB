@@ -112,7 +112,7 @@ function renderNav() {
   const who = session
     ? `<div class="userpill"><span class="dot"></span><span class="name">${esc(fullName(u))}</span><button data-act="logout">Log out</button></div>`
     : `<a class="btn blue sm" href="#/login">Log in</a>`;
-  $('#mainNav').innerHTML = `<div class="links">${links}</div><div class="acts">${who}
+  $('#mainNav').innerHTML = `<div class="links">${links}</div><div class="acts"><div class="langsw" role="group" aria-label="Language" data-notr>${['tr', 'en'].map(l => `<button data-act="setLang" data-l="${l}" class="${lang === l ? 'on' : ''}" aria-pressed="${lang === l}">${l.toUpperCase()}</button>`).join('')}</div>${who}
     <a class="cartbtn" href="#/cart" aria-label="Cart, ${cartCount()} items">${CART_SVG}${cartCount() ? `<span class="badge-count">${cartCount()}</span>` : ''}</a></div>`;
 }
 
@@ -286,6 +286,10 @@ function productPage(id) {
 }
 
 /* ================= LOYALTY PROGRAM (public) ================= */
+// Tiers are upgraded on the next purchase, so spending can already be above the next threshold.
+const nextTierText = (spend, next) => TIERS[next].min > spend
+  ? `Spend ${fmt(TIERS[next].min - spend)} more to reach ${titleCase(next)}.`
+  : `Your next purchase moves you up to ${titleCase(next)}.`;
 const TIER_PERKS = {
   BRONZE: ['1 point for every 100 ₺', 'Spend points like cash, 1 point = 1 ₺', 'Purchase history in one place'],
   SILVER: ['Everything in Bronze', '3% off every order', 'Applies online and at the register'],
@@ -314,7 +318,7 @@ function loyaltyPage() {
 
   let head, cta, card;
   if (member) {
-    head = `<h1>Welcome back, ${esc(cust.first_name)}.</h1><p>You're a ${titleCase(myTier)} member with ${la.points_balance} points to spend. ${nextTier ? `Spend ${fmt(TIERS[nextTier].min - spend)} more to reach ${titleCase(nextTier)}.` : 'You are on our highest tier.'}</p>`;
+    head = `<h1>Welcome back, ${esc(cust.first_name)}.</h1><p>You're a ${titleCase(myTier)} member with ${la.points_balance} points to spend. ${nextTier ? nextTierText(spend, nextTier) : 'You are on our highest tier.'}</p>`;
     cta = `<a class="btn primary lg" href="#/account">See my points and orders</a><a class="btn ghost-light lg" href="#/">Start shopping</a>`;
     card = memberCard({ name: fullName(cust), tier: myTier, cardNo: fmtCard(la.loyalty_card_no), points: la.points_balance });
   } else if (cust) {
@@ -344,7 +348,7 @@ function loyaltyPage() {
       <div class="tier-rate">${TIERS[t].rate ? Math.round(TIERS[t].rate * 100) + '%' : '0%'}<small>off every order</small></div>
       <div class="tier-min">${TIERS[t].min ? `From ${fmt(TIERS[t].min)} total spending` : 'As soon as you join'}</div>
       <ul>${TIER_PERKS[t].map(x => `<li>${x}</li>`).join('')}</ul>
-      ${t === nextTier ? `<div class="tier-progress"><div style="width:${Math.min(100, spend / TIERS[t].min * 100)}%"></div></div><div class="small muted">${fmt(TIERS[t].min - spend)} to go</div>` : ''}
+      ${t === nextTier ? `<div class="tier-progress"><div style="width:${Math.min(100, spend / TIERS[t].min * 100)}%"></div></div><div class="small muted">${TIERS[t].min > spend ? fmt(TIERS[t].min - spend) + ' to go' : 'Your next purchase moves you up to ' + titleCase(t)}</div>` : ''}
     </div>`).join('')}
   </div>
 
@@ -499,7 +503,7 @@ function accountPage() {
       <div class="row between"><span>Discount</span><b>${Math.round(TIERS[la.tier_level].rate * 100)}%</b></div>
       <div class="row between"><span>Points balance</span><b>${la.points_balance}</b></div>
       <div class="row between"><span>Tier since</span><span>${fdate(la.tier_joined_date)}</span></div>
-      ${next ? `<div><div class="small muted">Spend ${fmt(TIERS[next].min - spend)} more to reach ${next}</div><div class="bar" style="grid-template-columns:1fr"><div class="track"><div class="fill" style="width:${pct}%"></div></div></div></div>` : '<div class="small muted">Highest tier reached.</div>'}
+      ${next ? `<div><div class="small muted">${nextTierText(spend, next)}</div><div class="bar" style="grid-template-columns:1fr"><div class="track"><div class="fill" style="width:${pct}%"></div></div></div></div>` : '<div class="small muted">Highest tier reached.</div>'}
       <p class="small muted">Earn 1 point per 100 ₺. Points can be used in stores and online.</p></div>`;
   } else {
     loyalty = `<p>You are not a member of the loyalty program. Members earn points on every purchase and Silver / Gold / Platinum tiers get extra discounts. <a href="#/loyalty">See all benefits</a></p>
@@ -961,6 +965,7 @@ const ACT = {
   bgClose(el, e) { if (e.target === el) closeModal(); },
   closeModal,
   scrollProducts() { document.getElementById('productsTop').scrollIntoView({ behavior: 'smooth' }); },
+  setLang(el) { setLang(el.dataset.l); render(); },
   goPo() { closeModal(); go("#/admin/po"); },
   reloadData() { withErr(async () => { await loadDb(); toast('Data reloaded from the database.', 'info'); render(); }); },
   logout() { withErr(async () => { await authLogout(); pos.lines = []; pos.last = null; toast('Logged out.', 'info'); go('#/'); }); },
