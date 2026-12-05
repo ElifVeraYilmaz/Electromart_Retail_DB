@@ -11,8 +11,8 @@ stores and one online store, all in one PostgreSQL database on Supabase.
 
 | Folder / file | Report section | Contents |
 |---|---|---|
-| `supabase/electromart_full_schema.sql` | 3.5, 3.6, 3.12.1, 3.13.1 | The whole schema in one file: 14 tables, constraints, indexes, views, functions, access rules |
-| `supabase/migrations/` | same | The same schema as seven ordered migrations, as applied to Supabase |
+| `supabase/electromart_full_schema.sql` | 3.5, 3.6, 3.12.1, 3.13.1 | The whole schema in one file: 14 tables, constraints, indexes, views, functions, triggers, access rules |
+| `supabase/migrations/` | same | The same schema as eight ordered migrations, as applied to Supabase |
 | `supabase/seed.sql` | 3.7.4 | Demo data: 3 physical stores + web store, 14 products, 195 sales, suppliers, purchase orders |
 | `supabase/queries/operational_queries.sql` | 3.12.2 | Relational algebra queries A–F in SQL |
 | `supabase/tests/phase1_report_tests.sql` | 3.5.5, 3.9 | SQL tests of the replenishment example and ECT-01..ECT-07 |
@@ -30,6 +30,8 @@ Details of every table, function and access rule: [`supabase/README.md`](supabas
 - **Business rules in the database (3.9):** sales, returns, receiving and cancellations run as stored
   functions, so overselling, excessive returns, over-redeeming points, cross-branch lines and
   half-finished checkouts are rejected by PostgreSQL itself. Concurrency uses `SELECT … FOR UPDATE`.
+- **Triggers and audit log:** every change to sales, returns, stock, orders, products and staff is written
+  to `audit_log` automatically with who made it; an order status trigger fills the shipping dates.
 - **Role-based access (1.4, 1.6, 1.8):** Row Level Security. Cashiers see their own store, managers all
   stores, customers only their own records, guests only the catalog.
 - **Measured results (3.8, 3.13):** at 200,000 sales the 3.13.1 indexes cut customer history from

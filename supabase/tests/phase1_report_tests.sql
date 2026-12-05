@@ -89,10 +89,10 @@ begin
   -- ECT-03: a short delivery adds only what arrived and keeps the line open; over-receipt is refused.
   r := null;
   begin
-    select poi.po_id, poi.product_id, poi.quantity_ordered - poi.quantity_received as open_qty, po.store_id into v_a
-      from purchase_order_item poi join purchase_order po on po.po_id = poi.po_id
-     where poi.quantity_received < poi.quantity_ordered and poi.quantity_ordered - poi.quantity_received >= 2
-     order by poi.po_id limit 1;
+    -- the test makes its own open order (10 units), so it does not depend on the live data
+    insert into purchase_order (store_id, supplier_id) values (2, (select min(supplier_id) from supplier)) returning po_id into v_id;
+    insert into purchase_order_item (po_id, product_id, quantity_ordered, unit_cost) values (v_id, 1, 10, 100);
+    select v_id as po_id, 1 as product_id, 10 as open_qty, 2 as store_id into v_a;
     select quantity_on_hand into v_q0 from store_inventory where store_id = v_a.store_id and product_id = v_a.product_id;
     v_n0 := receive_purchase_item(v_a.po_id, v_a.product_id, 1);
     select quantity_on_hand into v_q1 from store_inventory where store_id = v_a.store_id and product_id = v_a.product_id;
@@ -214,6 +214,36 @@ begin
   exception when others then if sqlerrm <> 'ROLLBACK_TEST' then r := 'FAIL: ' || sqlerrm; end if;
   end;
   insert into test_result (test, result) values ('Valid return with restock', r);
+
+  -- Triggers: a sale writes SALE and STORE_INVENTORY rows to AUDIT_LOG automatically.
+  r := null;
+  begin
+    select coalesce(max(audit_id), 0) into v_n0 from audit_log;
+    v_id := create_sale(2, '[{"product_id": 1, "quantity": 1}]', 4);
+    select count(*) filter (where table_name = 'sale' and operation = 'INSERT'),
+           count(*) filter (where table_name = 'store_inventory' and operation = 'UPDATE')
+      into v_q0, v_q1 from audit_log where audit_id > v_n0;
+    r := case when v_q0 = 1 and v_q1 >= 1
+              then format('PASS: sale %s logged (1 sale row, %s stock change rows)', v_id, v_q1)
+              else format('FAIL: sale rows %s, stock rows %s', v_q0, v_q1) end;
+    raise exception 'ROLLBACK_TEST';
+  exception when others then if sqlerrm <> 'ROLLBACK_TEST' then r := 'FAIL: ' || sqlerrm; end if;
+  end;
+  insert into test_result (test, result) values ('Trigger: audit log on sale', r);
+
+  -- Trigger: setting an order to DELIVERED fills shipped_date and delivered_date.
+  r := null;
+  begin
+    select sale_id into v_id from online_order where order_status = 'PENDING' limit 1;
+    update online_order set order_status = 'DELIVERED' where sale_id = v_id;
+    select * into v_a from online_order where sale_id = v_id;
+    r := case when v_a.shipped_date is not null and v_a.delivered_date is not null
+              then format('PASS: order %s dates filled (%s / %s)', v_id, v_a.shipped_date, v_a.delivered_date)
+              else 'FAIL: dates not filled' end;
+    raise exception 'ROLLBACK_TEST';
+  exception when others then if sqlerrm <> 'ROLLBACK_TEST' then r := 'FAIL: ' || sqlerrm; end if;
+  end;
+  insert into test_result (test, result) values ('Trigger: order status dates', r);
 end;
 $$;
 

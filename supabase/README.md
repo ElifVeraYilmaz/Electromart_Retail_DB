@@ -12,12 +12,13 @@ PostgreSQL schema, functions and demo data for the Phase 1 report design. The li
 | `migrations/20261205000005_api_table_grants.sql` | | Table privileges for the API roles (RLS still filters rows) |
 | `migrations/20261205000006_sale_item_as_in_report.sql` | 3.12.1 | Drops a UNIQUE constraint the report does not define |
 | `migrations/20261205000007_reporting_views.sql` | 3.10, 3.12.2 | Views `v_low_stock` and `v_store_daily_sales` (run with the caller's rights, so RLS applies) |
+| `migrations/20261205000008_audit_triggers.sql` | 1.6, 3.9 | Triggers: `AUDIT_LOG` records every change to sales, returns, stock, orders, products and staff; order status trigger fills shipping/delivery dates |
 | `seed.sql` | 3.7.4 | Demo data: 3 physical stores + 1 web store, generated from `web/data.js` |
 | `generate_seed.js` | | Rebuilds `seed.sql`: `node supabase/generate_seed.js` |
 | `queries/operational_queries.sql` | 3.12.2 | Relational algebra queries A to F |
 | `tests/access_tests.sql` | 1.6, 3.7.4 | 13 role checks: guest, customer, cashier, manager |
 | `create_demo_accounts.js` | | Creates the Supabase Auth logins for the demo users |
-| `tests/phase1_report_tests.sql` | 3.5.5, 3.9 | 13 checks (3.5.5 example run, ECT-01 to ECT-07, valid flows); leaves data unchanged |
+| `tests/phase1_report_tests.sql` | 3.5.5, 3.9 | 15 checks (3.5.5 example run, ECT-01 to ECT-07, valid flows, triggers); leaves data unchanged |
 
 ## Functions
 
@@ -31,6 +32,15 @@ PostgreSQL schema, functions and demo data for the Phase 1 report design. The li
 
 Loyalty rules: tier discount 0 / 3 / 5 / 8 %, tiers at 0 / 25,000 / 75,000 / 150,000 TL total spending,
 1 point per 100 TL paid, 1 point = 1 TL.
+
+## Triggers
+
+| Trigger | Table(s) | What it does |
+|---|---|---|
+| `trg_audit_*` (`audit_row_change`) | sale, return_transaction, store_inventory, online_order, purchase_order, purchase_order_item, product, employee | After every insert/update/delete writes a row to `audit_log`: table, operation, key, old and new values (only changed columns for updates), Auth e-mail and employee id |
+| `trg_online_order_status_dates` | online_order | Before a status change fills `shipped_date` / `delivered_date` |
+
+`audit_log` is readable only by store managers and the admin, and nobody can change it through the API.
 
 ## Who can do what
 
